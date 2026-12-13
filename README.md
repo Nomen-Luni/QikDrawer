@@ -19,8 +19,8 @@ The Launchers settings page also supports importing an installed application int
 
 ## AI Usage Statement
 
-Modifications to the original code base of Widgeter were made using ChatGPT. Whilst design decisions (code as well as functionality) were made by a human, GPT implemented all the code.
-
+QikDrawer was made using ChatGPT. Whilst design decisions (code as well as functionality) were made by a human, GPT implemented all the code changes.
+The original base Widgeter code appears to be hand crafted.
 
 
 ## Installation

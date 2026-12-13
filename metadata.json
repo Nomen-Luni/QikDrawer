@@ -1,20 +1,30 @@
 {
-    "KPackageStructure": "Plasma/Applet",
-    "KPlugin": {
-        "Authors": [
-            {
-                "Name": "Akrentus"
-            }
-        ],
-        "BugReportUrl": "https://github.com/Akrentus/Widgeter/issues",
-        "Category": "Utilities",
-        "Description": "Customizable card-based quick-launch popup widget for KDE Plasma 6",
-        "Icon": "view-grid",
-        "Id": "io.github.akrentus.widgeter",
-        "License": "GPL-3.0-or-later",
-        "Name": "Widgeter",
-        "Version": "1.1",
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "nomen luni"
+      },
+      {
+        "Name": "Akrentus",
         "Website": "https://github.com/Akrentus/Widgeter"
-    },
-    "X-Plasma-API-Minimum-Version": "6.0"
+      }
+    ],
+    "Category": "Utilities",
+    "Description": "A highly customisable quick-launch drawer for KDE Plasma.",
+    "Icon": "view-grid",
+    "Id": "io.github.nomenluni.qikdrawer",
+    "License": "GPL-3.0-or-later",
+    "Name": "QikDrawer",
+    "Version": "1.3.14",
+    "OtherContributors": [
+      {
+        "Name": "Akrentus (author of Widgeter, from which QikDrawer is forked)",
+        "Website": "https://github.com/Akrentus/Widgeter"
+      }
+    ],
+    "Website": "https://github.com/Nomen-Luni/QikDrawer",
+    "BugReportUrl": "https://github.com/Nomen-Luni/QikDrawer/issues"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
 }

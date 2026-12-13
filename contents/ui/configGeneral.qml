@@ -1,162 +1,113 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import QtQuick.Dialogs as QtDialogs
 import org.kde.plasma.plasmoid
-import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
-import org.kde.iconthemes as KIconThemes
 
 KCM.SimpleKCM {
     id: configRoot
 
+    property alias cfg_standardTaskbarIcon: taskbarIconField.standardSize
+    property string cfg_taskbarEmblem: "crossbars"
+    property alias cfg_standardCardIcons: cardIconSizeField.standardSize
+    property string cfg_cardDisplay: "icon-and-label"
+    property alias cfg_compactCards: heightField.compact
+    property alias cfg_cardWidthOverride: cardWidthField.value
+    property string cfg_popupTitlebar: "icon-and-title"
+    property alias cfg_popupTitle: popupTitleField.text
     property string cfg_panelIcon: Plasmoid.configuration ? Plasmoid.configuration.panelIcon : "view-grid"
-    property string cfg_cardsJson: Plasmoid.configuration ? Plasmoid.configuration.cardsJson : ""
     property alias cfg_gridColumns: gridColumnsCombo.value
+
+    property bool unsavedChanges: false
+
+    function saveConfig() {
+        unsavedChanges = false;
+    }
+
+    // Share the same badge-and-label layout between the menu and selected item.
+    component EmblemLabel: RowLayout {
+        id: emblemLabel
+        required property string emblem
+        required property string label
+        spacing: Kirigami.Units.smallSpacing
+
+        TaskbarEmblem {
+            emblem: emblemLabel.emblem
+            opacity: emblem === "none" ? 0 : 1
+            Layout.alignment: Qt.AlignVCenter
+        }
+        QQC2.Label {
+            text: emblemLabel.label
+            textFormat: Text.PlainText
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            elide: Text.ElideRight
+        }
+    }
 
     readonly property color separatorColor: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
 
-    ListModel {
-        id: cardsListModel
-    }
-
-    onCfg_cardsJsonChanged: {
-        try {
-            if (cfg_cardsJson && cfg_cardsJson !== serializeCardsModel()) {
-                loadCardsFromConfig();
-            }
-        } catch (e) {}
-    }
-
-    function serializeCardsModel() {
-        let arr = [];
-        for (let i = 0; i < cardsListModel.count; i++) {
-            let item = cardsListModel.get(i);
-            arr.push({
-                title: item.title,
-                icon: item.icon,
-                command: item.command
-            });
-        }
-        return JSON.stringify(arr);
-    }
-
-    function loadCardsFromConfig() {
-        try {
-            var raw = cfg_cardsJson || (Plasmoid.configuration ? Plasmoid.configuration.cardsJson : "");
-            if (!raw || raw.trim() === "") {
-                raw = '[{"title":"WIDGET","icon":"utilities-terminal","command":"konsole"},{"title":"WIDGET","icon":"system-file-manager","command":"dolphin"},{"title":"WIDGET","icon":"org.kde.plasma.systemmonitor","command":"plasma-systemmonitor"},{"title":"WIDGET","icon":"preferences-system","command":"systemsettings"}]';
-            }
-            var parsed = JSON.parse(raw);
-            if (!Array.isArray(parsed)) {
-                parsed = [];
-            }
-            cardsListModel.clear();
-            for (let i = 0; i < parsed.length; i++) {
-                let entry = parsed[i] || {};
-                cardsListModel.append({
-                    title: entry.title !== undefined && entry.title !== null ? String(entry.title) : "",
-                    icon: entry.icon !== undefined && entry.icon !== null ? String(entry.icon) : "",
-                    command: entry.command !== undefined && entry.command !== null ? String(entry.command) : ""
-                });
-            }
-        } catch (err) {
-            console.error("Widgeter Config: error parsing JSON:", err);
-            cardsListModel.clear();
-        }
-    }
-
-    function syncCardsToConfig() {
-        cfg_cardsJson = serializeCardsModel();
-    }
-
-    function addCard() {
-        cardsListModel.append({
-            title: "WIDGET",
-            icon: "application-x-executable",
-            command: ""
-        });
-        syncCardsToConfig();
-    }
-
-    function removeCard(idx) {
-        if (idx >= 0 && idx < cardsListModel.count) {
-            cardsListModel.remove(idx, 1);
-            syncCardsToConfig();
-        }
-    }
-
-    function moveUp(idx) {
-        if (idx > 0 && idx < cardsListModel.count) {
-            cardsListModel.move(idx, idx - 1, 1);
-            syncCardsToConfig();
-        }
-    }
-
-    function moveDown(idx) {
-        if (idx >= 0 && idx < cardsListModel.count - 1) {
-            cardsListModel.move(idx, idx + 1, 1);
-            syncCardsToConfig();
-        }
-    }
-
-    function updateCardField(idx, field, value) {
-        if (idx >= 0 && idx < cardsListModel.count) {
-            cardsListModel.setProperty(idx, field, value);
-            syncCardsToConfig();
-        }
-    }
-
-    Component.onCompleted: {
-        loadCardsFromConfig();
-    }
-
-    // Dialogs for picking icons and image files
-    KIconThemes.IconDialog {
-        id: configIconDialog
-        property var onChosen: null
-        onIconNameChanged: {
-            if (iconName && onChosen) {
-                onChosen(iconName);
-            }
-        }
-    }
-
-    QtDialogs.FileDialog {
-        id: configFileDialog
-        title: i18n("Choose Icon Image")
-        fileMode: QtDialogs.FileDialog.OpenFile
-        nameFilters: ["Image files (*.png *.svg *.jpg *.jpeg *.webp)", "All files (*)"]
-        property var onChosen: null
-        onAccepted: {
-            if (selectedFile && onChosen) {
-                let path = selectedFile.toString();
-                if (path.indexOf("file://") === 0) {
-                    path = decodeURIComponent(path.substring(7));
-                }
-                onChosen(path);
-            }
-        }
-    }
+    ConfigIconDialog { id: configIconDialog }
+    ConfigFileDialog { id: configFileDialog }
 
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
         Layout.fillWidth: true
 
-        // ==========================================
-        // SECTION 1: General & Layout Configuration
-        // ==========================================
-        Kirigami.FormLayout {
+        ColumnLayout {
             Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
 
-            Item {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18n("General")
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Popup titlebar:")
+                Layout.alignment: Qt.AlignLeft
+            }
+
+            QQC2.ComboBox {
+                id: popupTitlebarField
+                Layout.alignment: Qt.AlignLeft
+                textRole: "label"
+                valueRole: "value"
+                model: [
+                    { label: i18n("Hidden"), value: "hidden" },
+                    { label: i18n("Empty"), value: "empty" },
+                    { label: i18n("Icon and title"), value: "icon-and-title" },
+                    { label: i18n("Icon only"), value: "icon-only" },
+                    { label: i18n("Title only"), value: "title-only" }
+                ]
+                currentValue: configRoot.cfg_popupTitlebar
+                onActivated: index => {
+                    const selected = valueAt(index);
+                    if (configRoot.cfg_popupTitlebar !== selected) {
+                        configRoot.cfg_popupTitlebar = selected;
+                        configRoot.unsavedChanges = true;
+                    }
+                }
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Popup title:")
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+                Layout.alignment: Qt.AlignLeft
+            }
+
+            QQC2.TextField {
+                id: popupTitleField
+                Layout.fillWidth: true
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Taskbar icon:")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
             }
 
             RowLayout {
-                Kirigami.FormData.label: i18n("Icon:")
+                Layout.alignment: Qt.AlignLeft
                 spacing: Kirigami.Units.smallSpacing
 
                 Rectangle {
@@ -216,15 +167,178 @@ KCM.SimpleKCM {
                 }
             }
 
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Taskbar icon size:")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+            }
+
+            QQC2.ComboBox {
+                id: taskbarIconField
+                Layout.alignment: Qt.AlignLeft
+                property bool standardSize: true
+                model: [i18n("Small"), i18n("Standard")]
+                currentIndex: standardSize ? 1 : 0
+                onStandardSizeChanged: currentIndex = standardSize ? 1 : 0
+                onActivated: index => { standardSize = index === 1 }
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Taskbar emblem:")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+            }
+
+            QQC2.ComboBox {
+                id: taskbarEmblemField
+                Layout.alignment: Qt.AlignLeft
+                Layout.minimumWidth: Math.max(Kirigami.Units.gridUnit * 10, implicitWidth + Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing)
+                Layout.minimumHeight: Kirigami.Units.iconSizes.small + topPadding + bottomPadding
+                textRole: "label"
+                valueRole: "value"
+                model: [
+                    { label: i18n("<none>"), value: "none" },
+                    { label: i18n("View-list"), value: "view-list" },
+                    { label: i18n("Favourite"), value: "favourite" },
+                    { label: i18n("Arrow"), value: "arrow" },
+                    { label: i18n("Chevron"), value: "chevron" },
+                    { label: i18n("Crossbars"), value: "crossbars" }
+                ]
+                currentValue: configRoot.cfg_taskbarEmblem
+                onActivated: index => {
+                    const selected = valueAt(index);
+                    if (configRoot.cfg_taskbarEmblem !== selected) {
+                        configRoot.cfg_taskbarEmblem = selected;
+                        configRoot.unsavedChanges = true;
+                    }
+                }
+
+                // KDE paints displayText in the native background. Leave it blank
+                // and overlay our preview while keeping the native arrow and popup.
+                displayText: ""
+                Accessible.name: currentText
+                EmblemLabel {
+                    parent: taskbarEmblemField
+                    z: 1
+                    anchors.fill: parent
+                    anchors.leftMargin: taskbarEmblemField.leftPadding
+                    anchors.rightMargin: taskbarEmblemField.rightPadding + Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
+                    anchors.topMargin: taskbarEmblemField.topPadding
+                    anchors.bottomMargin: taskbarEmblemField.bottomPadding
+                    emblem: configRoot.cfg_taskbarEmblem
+                    label: taskbarEmblemField.currentText
+                }
+
+                delegate: QQC2.MenuItem {
+                    id: emblemItem
+                    required property int index
+                    text: taskbarEmblemField.textAt(index)
+                    highlighted: taskbarEmblemField.highlightedIndex === index
+                    contentItem: EmblemLabel {
+                        emblem: taskbarEmblemField.valueAt(emblemItem.index)
+                        label: emblemItem.text
+                    }
+                }
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Card display:")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+            }
+
+            QQC2.ComboBox {
+                id: cardDisplayField
+                Layout.alignment: Qt.AlignLeft
+                textRole: "label"
+                valueRole: "value"
+                model: [
+                    { label: i18n("Icon and label"), value: "icon-and-label" },
+                    { label: i18n("Icon only"), value: "icon-only" },
+                    { label: i18n("Label only"), value: "label-only" }
+                ]
+                currentValue: configRoot.cfg_cardDisplay
+                onActivated: index => {
+                    const selected = valueAt(index);
+                    if (configRoot.cfg_cardDisplay !== selected) {
+                        configRoot.cfg_cardDisplay = selected;
+                        configRoot.unsavedChanges = true;
+                    }
+                }
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Card height:")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+            }
+
+            QQC2.ComboBox {
+                id: heightField
+                Layout.alignment: Qt.AlignLeft
+                property bool compact: true
+                model: [i18n("Standard"), i18n("Compact")]
+                currentIndex: compact ? 1 : 0
+                onCompactChanged: currentIndex = compact ? 1 : 0
+                onActivated: index => { compact = index === 1 }
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Card width: (0 = automatic)")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+                enabled: cardWidthField.enabled
+            }
+
+            QQC2.SpinBox {
+                id: cardWidthField
+                Layout.alignment: Qt.AlignLeft
+                enabled: configRoot.cfg_cardDisplay !== "icon-only"
+                from: 0
+                to: 4096
+                editable: true
+                stepSize: 10
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Card icon size:")
+                enabled: cardIconSizeField.enabled
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+            }
+
+            QQC2.ComboBox {
+                id: cardIconSizeField
+                enabled: configRoot.cfg_cardDisplay !== "label-only"
+                Layout.alignment: Qt.AlignLeft
+                property bool standardSize: true
+                model: [i18n("Small"), i18n("Standard")]
+                currentIndex: standardSize ? 1 : 0
+                onStandardSizeChanged: currentIndex = standardSize ? 1 : 0
+                onActivated: index => { standardSize = index === 1 }
+            }
+
+            Kirigami.Heading {
+                level: 5
+                text: i18n("Grid layout:")
+                Layout.alignment: Qt.AlignLeft
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+            }
+
             QQC2.ComboBox {
                 id: gridColumnsCombo
-                Kirigami.FormData.label: i18n("Grid layout:")
                 Layout.fillWidth: true
                 property int value: (Plasmoid.configuration && Plasmoid.configuration.gridColumns) ? Plasmoid.configuration.gridColumns : 1
 
                 model: [
-                    i18n("1 column (wide cards)"),
-                    i18n("2 columns (two per row)")
+                    i18n("1 column"),
+                    i18n("2 columns")
                 ]
 
                 onValueChanged: {
@@ -249,213 +363,6 @@ KCM.SimpleKCM {
                     let expected = (currentIndex === 1 ? 2 : 1);
                     if (value !== expected) {
                         value = expected;
-                    }
-                }
-            }
-        }
-
-        // ==========================================
-        // SECTION 2: Cards Management
-        // ==========================================
-        Kirigami.FormLayout {
-            Layout.fillWidth: true
-
-            Item {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18n("Cards Configuration")
-            }
-
-            RowLayout {
-                Kirigami.FormData.label: i18n("Actions:")
-
-                QQC2.Button {
-                    icon.name: "list-add"
-                    text: i18n("Add Card")
-                    highlighted: true
-                    onClicked: configRoot.addCard()
-                }
-
-                QQC2.Label {
-                    text: i18np("%1 card configured", "%1 cards configured", cardsListModel.count)
-                    opacity: 0.7
-                }
-            }
-        }
-
-        // List of Cards
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing * 2
-
-            Repeater {
-                model: cardsListModel
-
-                delegate: Rectangle {
-                    id: cardConfigItem
-                    required property int index
-                    required property string title
-                    required property string icon
-                    required property string command
-
-                    Layout.fillWidth: true
-                    implicitHeight: cardInnerLayout.implicitHeight + Kirigami.Units.smallSpacing * 4
-
-                    radius: 8
-                    color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
-                    border.width: 1
-                    border.color: configRoot.separatorColor
-
-                    ColumnLayout {
-                        id: cardInnerLayout
-                        anchors.fill: parent
-                        anchors.margins: Kirigami.Units.smallSpacing * 2
-                        spacing: Kirigami.Units.smallSpacing
-
-                        // Card item header (Index + Reorder/Delete buttons)
-                        RowLayout {
-                            Layout.fillWidth: true
-
-                            Kirigami.Heading {
-                                level: 4
-                                text: i18n("Card #%1", cardConfigItem.index + 1)
-                                Layout.fillWidth: true
-                            }
-
-                            QQC2.Button {
-                                icon.name: "go-up"
-                                display: QQC2.AbstractButton.IconOnly
-                                enabled: cardConfigItem.index > 0
-                                QQC2.ToolTip.visible: hovered
-                                QQC2.ToolTip.text: i18n("Move Up")
-                                onClicked: configRoot.moveUp(cardConfigItem.index)
-                            }
-
-                            QQC2.Button {
-                                icon.name: "go-down"
-                                display: QQC2.AbstractButton.IconOnly
-                                enabled: cardConfigItem.index < cardsListModel.count - 1
-                                QQC2.ToolTip.visible: hovered
-                                QQC2.ToolTip.text: i18n("Move Down")
-                                onClicked: configRoot.moveDown(cardConfigItem.index)
-                            }
-
-                            QQC2.Button {
-                                icon.name: "edit-delete"
-                                display: QQC2.AbstractButton.IconOnly
-                                QQC2.ToolTip.visible: hovered
-                                QQC2.ToolTip.text: i18n("Delete Card")
-                                onClicked: configRoot.removeCard(cardConfigItem.index)
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 1
-                            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
-                        }
-
-                        // Label input
-                        RowLayout {
-                            Layout.fillWidth: true
-
-                            QQC2.Label {
-                                text: i18n("Label:")
-                                Layout.minimumWidth: Kirigami.Units.gridUnit * 5
-                            }
-
-                            QQC2.TextField {
-                                text: cardConfigItem.title
-                                placeholderText: "WIDGET"
-                                Layout.fillWidth: true
-                                onTextChanged: {
-                                    if (cardConfigItem.title !== text) {
-                                        configRoot.updateCardField(cardConfigItem.index, "title", text);
-                                    }
-                                }
-                            }
-                        }
-
-                        // Icon selection
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Kirigami.Units.smallSpacing
-
-                            QQC2.Label {
-                                text: i18n("Icon:")
-                                Layout.minimumWidth: Kirigami.Units.gridUnit * 5
-                            }
-
-                            Rectangle {
-                                width: 32
-                                height: 32
-                                radius: 4
-                                color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
-                                border.width: 1
-                                border.color: configRoot.separatorColor
-
-                                Kirigami.Icon {
-                                    anchors.centerIn: parent
-                                    width: 22
-                                    height: 22
-                                    source: cardConfigItem.icon || "application-x-executable"
-                                }
-                            }
-
-                            QQC2.TextField {
-                                id: cardIconInput
-                                text: cardConfigItem.icon
-                                placeholderText: "application-x-executable"
-                                Layout.fillWidth: true
-                                onTextChanged: {
-                                    if (cardConfigItem.icon !== text) {
-                                        configRoot.updateCardField(cardConfigItem.index, "icon", text);
-                                    }
-                                }
-                            }
-
-                            QQC2.Button {
-                                icon.name: "preferences-desktop-icons"
-                                text: i18n("System…")
-                                onClicked: {
-                                    configIconDialog.onChosen = function(name) {
-                                        configRoot.updateCardField(cardConfigItem.index, "icon", name);
-                                    };
-                                    configIconDialog.open();
-                                }
-                            }
-
-                            QQC2.Button {
-                                icon.name: "document-open"
-                                text: i18n("File…")
-                                onClicked: {
-                                    configFileDialog.onChosen = function(path) {
-                                        configRoot.updateCardField(cardConfigItem.index, "icon", path);
-                                    };
-                                    configFileDialog.open();
-                                }
-                            }
-                        }
-
-                        // Bash Command input
-                        RowLayout {
-                            Layout.fillWidth: true
-
-                            QQC2.Label {
-                                text: i18n("Command:")
-                                Layout.minimumWidth: Kirigami.Units.gridUnit * 5
-                            }
-
-                            QQC2.TextField {
-                                text: cardConfigItem.command
-                                placeholderText: i18n("Bash command (e.g. konsole)")
-                                Layout.fillWidth: true
-                                onTextChanged: {
-                                    if (cardConfigItem.command !== text) {
-                                        configRoot.updateCardField(cardConfigItem.index, "command", text);
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }

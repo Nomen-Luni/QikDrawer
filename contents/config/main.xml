@@ -5,6 +5,36 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
     <kcfgfile name=""/>
     <group name="General">
+        <entry name="standardTaskbarIcon" type="Bool">
+            <label>Use a standard-size taskbar icon.</label>
+            <default>true</default>
+        </entry>
+        <entry name="taskbarEmblem" type="String">
+            <label>Emblem displayed on the taskbar icon.</label>
+            <default>crossbars</default>
+        </entry>
+        <entry name="standardCardIcons" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="compactCards" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="cardDisplay" type="String">
+            <label>Card display mode: icon and label, icon only, or label only.</label>
+            <default>icon-and-label</default>
+        </entry>
+        <entry name="cardWidthOverride" type="Int">
+            <label>Manual card width in logical pixels; zero selects automatic sizing.</label>
+            <default>0</default>
+        </entry>
+        <entry name="popupTitlebar" type="String">
+            <label>Popup titlebar display mode.</label>
+            <default>icon-and-title</default>
+        </entry>
+        <entry name="popupTitle" type="String">
+            <label>Title displayed in the popup.</label>
+            <default>QikDrawer</default>
+        </entry>
         <entry name="panelIcon" type="String">
             <label>The icon used on the panel button.</label>
             <default>view-grid</default>

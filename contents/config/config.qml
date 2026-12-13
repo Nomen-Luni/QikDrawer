@@ -7,4 +7,9 @@ ConfigModel {
         icon: "preferences-desktop-plasma"
         source: "configGeneral.qml"
     }
+    ConfigCategory {
+        name: i18n("Launchers")
+        icon: "view-list-details"
+        source: "configLaunchers.qml"
+    }
 }

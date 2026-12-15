@@ -33,7 +33,32 @@ The original base Widgeter code appears to be hand crafted.
 
 Developed and tested on KDE Plasma 6.7.5. Compatibility with earlier Plasma 6 versions has not been extensively tested.
 
-### Method 1: Install from the source directory
+### Method 1: From the KDE Story via Plasma
+
+1. right-click your panel and select 'Add or Manage Widgets…'
+2. Click 'Get New' in the Widgets page.
+3. Select 'Donwnload New Widgets.'
+4. Search for 'QikDrawer'
+5. Click Install.
+6. Click 'Add or Manage Widgets' and click on QikDrawer to add it to the panel.
+
+### Method 2: Install from a .plasmoid package
+
+1. Download a prepackaged `.plasmoid` file from [GitHub Releases](https://github.com/Nomen-Luni/QikDrawer/releases), if available, or create one from the repository folder:
+
+   ```bash
+   zip -r QikDrawer.plasmoid metadata.json contents/ LICENSE README.md
+   ```
+
+   Open System Settings or right-click your panel and select 'Add or Manage Widgets…'
+
+2. Click 'Get New' in the Widgets page.
+
+3. Select 'Install Widget from Local File...'
+
+4. Select the .plasmoid file and confirm installation.
+
+### Method 3: Install from the source directory
 
 1. Open your terminal in the QikDrawer repository folder.
 
@@ -55,21 +80,6 @@ Developed and tested on KDE Plasma 6.7.5. Compatibility with earlier Plasma 6 ve
    systemctl --user restart plasma-plasmashell.service
    ```
 
-### Method 2: Install from a .plasmoid package
-
-1. Download a prepackaged `.plasmoid` file from [GitHub Releases](https://github.com/Nomen-Luni/QikDrawer/releases), if available, or create one from the repository folder:
-
-   ```bash
-   zip -r QikDrawer.plasmoid metadata.json contents/ LICENSE README.md
-   ```
-
-   Open System Settings or right-click your desktop / panel and select 'Add or Manage Widgets…'
-
-2. Click 'Get New' in the Widgets page.
-
-3. Select 'Install Widget from Local File...'
-
-4. Select the .plasmoid file and confirm installation.
 
 ## Configuration
 
